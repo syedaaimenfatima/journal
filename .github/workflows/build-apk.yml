@@ -32,6 +32,8 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: App icon
+        run: npx capacitor-assets generate --android
       - name: Keep data off the cloud (no Android auto-backup to Google Drive)
         run: |
           M=android/app/src/main/AndroidManifest.xml
