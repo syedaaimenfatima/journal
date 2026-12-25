@@ -255,7 +255,7 @@ function drawMoon(date) {
   if (p < .5) d = `M0,${-R} A${R},${R} 0 0 1 0,${R} A${rx},${R} 0 0 ${p < .25 ? 0 : 1} 0,${-R}Z`;
   else d = `M0,${-R} A${R},${R} 0 0 0 0,${R} A${rx},${R} 0 0 ${p > .75 ? 1 : 0} 0,${-R}Z`;
   $('h-moon').innerHTML = `<circle r="${R}" fill="#e2e2de" stroke="none"/>${lit > .005 ? `<path d="${d}" fill="#f6dd96" stroke="none"/>` : ''}<circle r="${R}" fill="none" stroke="#d2d2cd" stroke-width="1.5"/>`;
-  $('h-moonname').textContent = name;
+  $('h-moonbox').setAttribute('aria-label', name); $('h-moonbox').title = name;
 }
 
 /* ---------- home ---------- */
@@ -316,7 +316,7 @@ function monthEntries(all, y, m) { const p = `${y}-${pad(m + 1)}-`; return all.f
 function renderCal(all) {
   const now = new Date(), today = dayKey(now);
   const isCur = calY === now.getFullYear() && calM === now.getMonth();
-  $('c-title').innerHTML = `<span class="tab" style="--c:${MC[calM]};--ct:${CT(calM)}">${MONTHS[calM]} ${calY}</span>`;
+  $('c-title').textContent = `${MONTHS[calM]} ${calY}`;
   document.querySelector('.cal').style.setProperty('--mc', MC[calM]); document.querySelector('.cal').style.setProperty('--mct', CT(calM));
   $('c-next').style.visibility = isCur ? 'hidden' : '';
   const ms = monthEntries(all, calY, calM);
