@@ -8,13 +8,14 @@ A private journal for Android. Everything stays on your phone: no account, no sy
 - Import from Google's Pixel Journal app (Settings > Export your journal > pick the .zip in this app's Settings).
 - Save backup: a .zip with all entries, photos and a readable Journal.txt, saved to Documents/Journal.
 
-## Build the APK (GitHub)
+## Build and install
 
-1. Create a new GitHub repository and upload everything in this folder (including the hidden `.github` folder).
-2. GitHub builds it automatically. Open the **Actions** tab, click the latest "Build Android APK" run, and download **Journal-apk** at the bottom.
-3. Unzip it on your phone and open `app-debug.apk` to install (allow installs from that app if Android asks).
+Every push to `main` builds a signed APK and posts it as a release.
+
+1. One-time setup: in the repository's **Settings > Secrets and variables > Actions**, add a secret named `SIGNING_KEY` containing the full text of the signing key file. Keep that file somewhere safe and private. Every version must be signed with this same key, or Android won't install updates over the old app.
+2. Open **Releases** (on the repository's main page) and download `Journal.apk` from the newest release.
+3. Open it on your phone to install. New versions install over the old one and keep your entries.
 
 The build turns off Android's automatic backup, so journal data is never copied to Google Drive.
 
-## Updating later
-Install the new APK over the old one. Your entries are kept. Uninstalling the app deletes its entries, so save a backup first.
+Uninstalling the app deletes its entries, so save a backup from Settings first.
