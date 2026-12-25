@@ -28,6 +28,8 @@ jobs:
             exit 1
           fi
       - run: npm install
+      - name: Stamp version
+        run: sed -i "s/const APP_VERSION = 'dev';/const APP_VERSION = '1.0.${{ github.run_number }}';/" www/app.js
       - name: Create Android project
         run: |
           npx cap add android

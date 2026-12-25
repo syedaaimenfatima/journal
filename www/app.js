@@ -10,6 +10,7 @@ const MC = ['var(--slate)','var(--blue)','var(--mus)','var(--rose)','var(--pink)
 const CT = m => /slate|char/.test(MC[m]) ? '#fff' : 'var(--ink)';
 document.documentElement.style.setProperty('--navc', ['var(--slate)','var(--blue)','var(--mus)','var(--rose)','var(--pink)','var(--mus)','var(--blue)','var(--rose)','var(--pink)','var(--char)','var(--slate)','var(--rose)'][new Date().getMonth()]);
 const WD = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const APP_VERSION = 'dev';
 const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
 /* ---------- database ---------- */
@@ -648,7 +649,7 @@ async function renderAbout() {
   const [e, m] = await Promise.all([allEntries(), allMedia()]);
   let s = `${e.length} ${e.length === 1 ? 'entry' : 'entries'} and ${m.length} ${m.length === 1 ? 'photo' : 'photos'}, stored only on this phone.`;
   try { const est = await navigator.storage.estimate(); s += ` Using about ${(est.usage / 1048576).toFixed(1)} MB.`; } catch {}
-  $('about').textContent = s + ' This app has no account, no sync and makes no internet connections.';
+  $('about').textContent = s + ' This app has no account, no sync and makes no internet connections. Version ' + APP_VERSION + '.';
 }
 $('wipe').onclick = async () => {
   if (!await ask('Delete every entry and photo in this app? Save a backup first if you might want them later.', 'Delete everything', true)) return;
