@@ -239,12 +239,33 @@ function hijri(date) {
 const occasion = date => { const h = hijri(date); return OCC[h.m + '-' + h.d] || ''; };
 const keyToDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 
+/* ---------- moon phase (calculated on the phone, no internet) ---------- */
+function moonPhase(date) {
+  const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14);
+  const d = new Date(date); d.setHours(20, 0, 0, 0);
+  const age = (((d - ref) / 864e5) % syn + syn) % syn;
+  return { p: age / syn, age, lit: (1 - Math.cos(2 * Math.PI * age / syn)) / 2 };
+}
+function drawMoon(date) {
+  const { p, age, lit } = moonPhase(date), R = 44;
+  const names = [[1.85, 'New moon'], [5.54, 'Waxing crescent'], [9.23, 'First quarter'], [12.92, 'Waxing gibbous'], [16.61, 'Full moon'], [20.3, 'Waning gibbous'], [23.99, 'Last quarter'], [27.68, 'Waning crescent'], [99, 'New moon']];
+  const name = names.find(n => age < n[0])[1];
+  const rx = Math.abs(Math.cos(2 * Math.PI * p)) * R;
+  let d;
+  if (p < .5) d = `M0,${-R} A${R},${R} 0 0 1 0,${R} A${rx},${R} 0 0 ${p < .25 ? 0 : 1} 0,${-R}Z`;
+  else d = `M0,${-R} A${R},${R} 0 0 0 0,${R} A${rx},${R} 0 0 ${p > .75 ? 1 : 0} 0,${-R}Z`;
+  $('h-moon').innerHTML = `<circle r="${R}" fill="#e2e2de" stroke="none"/>${lit > .005 ? `<path d="${d}" fill="#f6dd96" stroke="none"/>` : ''}<circle r="${R}" fill="none" stroke="#d2d2cd" stroke-width="1.5"/>`;
+  $('h-moonname').textContent = name;
+}
+
 /* ---------- home ---------- */
 let calY, calM, listDay = null;
 async function renderHome() {
   const now = new Date(), today = dayKey(now), H = hijri(now);
   $('h-hijri').textContent = `${H.d} ${HM[H.m - 1]} ${H.y}`;
-  $('h-greg').textContent = `${WD[now.getDay()]}, ${MONTHS[now.getMonth()]} ${now.getDate()}`;
+  $('h-greg').textContent = `${MONTHS[now.getMonth()]} ${now.getDate()}`;
+  $('h-wday').textContent = WD[now.getDay()];
+  drawMoon(now);
   let occ = occasion(now) ? `<div class="occ">${esc(occasion(now))}</div>` : '';
   if (!occ) for (let i = 1; i <= 10; i++) {
     const d = new Date(now); d.setDate(d.getDate() + i);
