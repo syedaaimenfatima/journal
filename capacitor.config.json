@@ -1,0 +1,6 @@
+{
+  "appId": "com.aimen.journal",
+  "appName": "Journal",
+  "webDir": "www",
+  "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "auto" }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "journal",
+  "version": "1.0.0",
+  "description": "Private journal that stores everything on your phone",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "jszip": "3.10.1"
+  },
+  "private": true,
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

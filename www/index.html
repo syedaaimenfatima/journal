@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; font-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f1f1ef">
+<title>Journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Newsreader";src:url(fonts/newsreader.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Newsreader";src:url(fonts/newsreader-italic.woff2) format("woff2");font-weight:200 800;font-style:italic;font-display:swap}
+@font-face{font-family:"Geist";src:url(fonts/geist.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+:root{--bg:#f1f1ef;--card:#ffffff;--ink:#2f3133;--soft:#7c7e80;--line:#e3e3e0;--olive:#a65f4f;--olive2:#f5ead2;--acc:#f2b632;--dark:#5f6461;--warn:#a2412b;
+--rose:#e1a599;--mus:#e3be75;--pink:#e9b5b3;--slate:#7f8381;--char:#707174;--blue:#99adcb;--mc:var(--rose);
+--serif:"Newsreader",Georgia,serif;--sans:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:flex;flex-direction:column;min-height:100%;max-width:720px;margin:0 auto;padding:max(env(safe-area-inset-top),14px) 18px calc(84px + env(safe-area-inset-bottom))}
+.view{display:none;flex:1;flex-direction:column}.view.on{display:flex}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--acc);color:var(--ink);font-weight:600}
+.btn.ghost{background:color-mix(in srgb,var(--pink) 24%,#fff);color:#8a4f4c}
+.btn.warn{background:#f6e3dc;color:var(--warn)}
+.icon{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--soft)}
+.icon:active{background:var(--olive2)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.muted{color:var(--soft)}
+.tab{display:inline-block;padding:5px 14px 4px;border-radius:7px 7px 3px 3px;background:var(--c,var(--mc));color:var(--ct,var(--ink));font:700 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ======= HOME ======= -->
+<style>
+.hdate{margin:0 0 14px}
+.hijri{font:600 14px var(--sans);color:var(--olive)}
+.greg{font:400 min(32px,7.4vw)/1.1 var(--serif);margin:4px 0 0}
+.occ{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 12px;border-radius:999px;background:var(--blue);color:var(--ink);font-size:14px;font-weight:600}
+.occ.soon{background:var(--card);color:var(--olive);font-weight:500;border:1px solid var(--line)}
+.hello{display:flex;flex-direction:column;width:100%;text-align:left;background:var(--blue);color:var(--ink);border-radius:26px;padding:22px 20px 18px;margin-bottom:22px}
+.hello b{display:block;font:400 26px/1.2 var(--serif)}
+.hello span{display:block;margin-top:6px;font:17px/1.45 var(--serif);color:#36445a}
+.hello em{display:block;margin-top:12px;padding-top:12px;border-top:1px solid rgba(47,49,51,.15);font:italic 15px/1.45 var(--serif);opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hello em[hidden]{display:none}
+.hello i{align-self:flex-end;display:inline-flex;align-items:center;gap:8px;margin-top:18px;min-height:52px;padding:0 24px;border-radius:999px;background:var(--acc);color:var(--ink);font:700 16px var(--sans);font-style:normal}
+.hello i svg{width:20px;height:20px}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 10px}
+.sec h3{margin:0;font:600 19px var(--serif)}
+.cal{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px 12px 12px;margin-bottom:12px}
+.cal-head{display:flex;align-items:center;justify-content:space-between}
+.cal-head b{font:inherit}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);gap:2px;align-items:center;justify-items:center;margin-top:6px;text-align:center}
+.grid .wd{font-size:12px;color:var(--soft);padding:4px 0}
+.grid button,.grid span.x{aspect-ratio:1;height:100%;max-height:48px;width:auto;max-width:100%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;position:relative}
+.grid button.has{background:color-mix(in srgb,var(--mc) 30%,#fff);color:var(--ink);font-weight:700}
+.grid button.has.many{background:var(--mc);color:var(--mct,var(--ink))}
+.grid button.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.grid button.future{color:#c4bcac}
+.grid button.occ-d::after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--ink)}
+.peek{border-left:6px solid var(--c,var(--rose))!important;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px 12px 16px;margin-bottom:12px}
+.peek[hidden]{display:none}
+.peek small{grid-column:1;font:600 12px var(--sans);color:var(--soft)}
+.peek span{grid-column:1;font:16px/1.4 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek svg{grid-column:2;grid-row:1/3;color:var(--soft)}
+.rhythm{margin:8px 6px 2px;padding-top:12px;border-top:1px solid var(--line);font:16px/1.45 var(--serif);color:var(--soft)}
+.rhythm b{color:var(--ink);font-weight:600}
+#v-home.on{height:calc(100dvh - max(env(safe-area-inset-top),14px) - 84px - env(safe-area-inset-bottom))}
+#v-home .hello{margin:0 0 8px;flex:none}
+#v-home .hdate,#v-home .peek{flex:none}
+@media (max-height:780px){.hello .sub{display:none!important}.hello b{font-size:22px!important}.occ{margin-top:4px;padding:4px 10px}}
+@media (max-height:800px){.grid button{font-size:14px}.peek{padding:8px 14px}.hello{padding:16px 18px 14px!important}.hello i{margin-top:10px!important}.hdate{margin-bottom:10px}.cal-head .icon{height:36px}.peek{border-left:6px solid var(--c,var(--rose))!important;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px 12px 16px;margin-bottom:12px}
+.peek[hidden]{display:none}
+.peek small{grid-column:1;font:600 12px var(--sans);color:var(--soft)}
+.peek span{grid-column:1;font:16px/1.4 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek svg{grid-column:2;grid-row:1/3;color:var(--soft)}
+.rhythm{font-size:15px;padding-top:8px}}
+nav button{position:relative}.dot{position:absolute;top:8px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.otd .card{margin-bottom:10px}
+.otd .ago{margin-bottom:8px}
+</style>
+<section class="view on" id="v-home">
+  <div class="hdate">
+    <div class="hijri" id="h-hijri"></div>
+    <h1 class="greg" id="h-greg"></h1>
+    <div id="h-occ"></div>
+  </div>
+  <div class="cal">
+    <div class="cal-head">
+      <button class="icon" id="c-prev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <b id="c-title"></b>
+      <button class="icon" id="c-next" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="grid" id="c-grid"></div>
+    <p class="rhythm" id="c-ins"></p>
+  </div>
+
+  <button class="peek" id="h-peek" hidden><small id="peek-ago"></small><span id="peek-txt"></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+
+  <button class="hello" id="h-hello"><b id="h-salam">Salam</b><span class="sub">What do you want to write about today?</span><em id="h-snip" hidden></em><i><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span id="h-cta" style="margin:0;font:inherit;opacity:1">Start writing</span></i></button>
+
+</section>
+
+<!-- ======= WRITE ======= -->
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.dateline{font:600 13px var(--sans);letter-spacing:.02em;color:var(--olive)}
+.day{font:400 34px/1.1 var(--serif);margin:2px 0 0}
+#title{width:100%;border:0;background:none;font:600 21px/1.3 var(--serif);padding:14px 0 4px;outline:none}
+#title::placeholder,#body::placeholder{color:#b0b2b3}
+#body{flex:1;width:100%;min-height:52vh;border:0;background:none;resize:none;font:18px/1.7 var(--serif);padding:6px 0 20px;outline:none}
+.prompt{display:none;margin:10px 0 0;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--pink) 22%,#fff);color:#8a4f4c;font:italic 16px/1.45 var(--serif)}
+.prompt.on{display:block}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:4px 0 12px}
+.photos figure{margin:0;position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--line)}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.photos button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:16px;line-height:1}
+.tools{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);padding-top:6px}
+.saved{margin-left:auto;font-size:13px;color:var(--soft)}
+.hint{font-size:13px;color:var(--soft);margin:4px 0 0}
+</style>
+<section class="view" id="v-write">
+  <div class="top">
+    <button class="icon" id="w-back" aria-label="Back to home" style="margin-left:-10px"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+    <div style="flex:1">
+      <div class="dateline" id="w-dateline">Today</div>
+      <h1 class="day" id="w-day"></h1>
+    </div>
+    <button class="icon" id="w-new" aria-label="New entry"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div class="prompt" id="w-prompt"></div>
+  <input id="title" placeholder="Title (optional)" autocomplete="off" autocapitalize="sentences">
+  <div class="photos" id="w-photos"></div>
+  <textarea id="body" placeholder="What's on your mind today?" autocapitalize="sentences" spellcheck="true"></textarea>
+  <div class="tools">
+    <button class="icon" id="w-inspire" aria-label="Give me a prompt"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+    <label class="icon" aria-label="Add photos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></svg><input type="file" id="w-photo" accept="image/*" multiple hidden></label>
+    <button class="icon" id="w-del" aria-label="Delete entry"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+    <span class="saved" id="w-saved"></span>
+  </div>
+  <p class="hint">Voice typing: tap the mic on your keyboard.</p>
+</section>
+
+<!-- ======= ON THIS DAY ======= -->
+<section class="view" id="v-otd">
+  <div class="top" style="justify-content:flex-start"><button class="icon" id="otd-back" aria-label="Back to home" style="margin-left:-10px"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><h2 class="page" style="margin:0">On this day</h2></div>
+  <p class="muted" id="otd-sub" style="margin:-6px 2px 16px"></p>
+  <div class="otd" id="h-otd"></div>
+</section>
+
+<!-- ======= ENTRIES ======= -->
+<style>
+h2.page{font:400 34px/1.1 var(--serif);margin:6px 0 14px}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:46px;margin-bottom:10px}
+.search input{flex:1;border:0;background:none;outline:none;font-size:16px;min-height:44px}
+.stats{font-size:13px;color:var(--soft);margin:0 4px 10px}
+.month{margin:20px 2px 8px}
+.card{display:flex;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
+.card .d{flex:none;width:44px;text-align:center}
+.card .d b{display:block;font:400 26px/1 var(--serif);color:color-mix(in srgb,var(--c,var(--ink)) 70%,#000)}
+.card .d span{font-size:12px;color:var(--soft)}
+.card .t{flex:1}
+.card h3{margin:0 0 2px;font:600 17px/1.3 var(--serif)}
+.card p{margin:0;color:var(--soft);font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.card img{flex:none;width:64px;height:64px;border-radius:12px;object-fit:cover}
+.empty{text-align:center;color:var(--soft);padding:40px 10px}
+mark{background:color-mix(in srgb,var(--mus) 45%,#fff);color:inherit;border-radius:3px}
+</style>
+<section class="view" id="v-list">
+  <h2 class="page">Entries</h2>
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search your journal" autocomplete="off"></label>
+  <div class="stats" id="stats"></div>
+  <div id="list"></div>
+</section>
+
+<!-- ======= SETTINGS ======= -->
+<style>
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
+.panel h3{margin:0 0 4px;font:600 18px var(--serif)}
+.panel{border-top:6px solid var(--c)}
+.panel:nth-of-type(5n+1){--c:var(--rose)}.panel:nth-of-type(5n+2){--c:var(--mus)}.panel:nth-of-type(5n+3){--c:var(--pink)}.panel:nth-of-type(5n+4){--c:var(--blue)}.panel:nth-of-type(5n){--c:var(--slate)}
+.panel p{margin:0 0 12px;color:var(--soft);font-size:15px}
+.panel ol{margin:0 0 12px;padding-left:20px;color:var(--soft);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.preview{margin-top:12px;font-size:14px}
+.preview .ex{border-left:3px solid var(--olive2);padding:4px 10px;margin:8px 0}
+.progress{height:6px;border-radius:9px;background:var(--olive2);overflow:hidden;margin:10px 0 4px;display:none}
+.progress i{display:block;height:100%;width:0;background:var(--mus)}
+#dl a{color:var(--olive);font-weight:600}
+.fld{display:block;font-size:14px;color:var(--soft);margin:10px 0 0}
+.fld input,.fld select{display:block;width:100%;margin-top:4px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font-size:16px;color:var(--ink)}
+</style>
+<section class="view" id="v-set">
+  <h2 class="page">Settings</h2>
+
+  <div class="panel">
+    <h3>You</h3>
+    <label class="fld">Your name<input id="s-name" autocomplete="off"></label>
+    <label class="fld">Islamic date adjustment
+      <select id="s-adj"><option value="-2">2 days earlier</option><option value="-1">1 day earlier</option><option value="0">As calculated (Umm al-Qura)</option><option value="1">1 day later</option><option value="2">2 days later</option></select>
+    </label>
+    <p style="margin:6px 0 0">If your local moon sighting differs, shift the Islamic date here.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Bring over your Google Journal</h3>
+    <ol>
+      <li>In Google's Journal app, open Settings and tap <b>Export your journal</b>. It saves a .zip to your phone.</li>
+      <li>Tap the button below and pick that .zip.</li>
+    </ol>
+    <div class="row"><label class="btn"><input type="file" id="gj-file" accept=".zip,application/zip" hidden>Import</label></div>
+    <div class="progress" id="gj-prog"><i></i></div>
+    <div class="preview" id="gj-prev"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Backups</h3>
+    <p>Everything stays inside this app on your phone. Nothing is uploaded anywhere. Save a backup now and then, so you have a copy if you change phones.</p>
+    <div class="row">
+      <button class="btn" id="bk-save">Save backup</button>
+      <label class="btn ghost"><input type="file" id="bk-file" accept=".zip,application/zip" hidden>Restore backup</label>
+    </div>
+    <div class="preview" id="dl"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Voice typing</h3>
+    <p>Tap the microphone on your keyboard while writing. For voice that never leaves your phone, install <b>FUTO Keyboard</b> or <b>FUTO Voice Input</b>, which turn speech into text offline, then pick it as your keyboard.</p>
+  </div>
+
+  <div class="panel">
+    <h3>About your data</h3>
+    <p id="about"></p>
+    <button class="btn warn" id="wipe">Delete everything</button>
+  </div>
+</section>
+
+</div>
+
+<!-- ======= NAV + DIALOG ======= -->
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(241,241,239,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+nav button{flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;border-radius:16px;font-size:12px;color:var(--soft)}
+nav button.on{color:var(--ink);font-weight:600}
+nav button.on::before{content:"";position:absolute;top:-9px;left:50%;width:34px;height:6px;margin-left:-17px;border-radius:0 0 6px 6px;background:var(--navc,var(--rose))}
+nav button.on svg{stroke-width:2.2}
+body.typing nav{display:none}
+.dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(51,48,44,.4);z-index:9}
+.dlg.on{display:flex}
+.dlg>div{background:var(--card);border-radius:24px;padding:22px;max-width:360px;width:100%}
+.dlg p{margin:0 0 18px;font:17px/1.45 var(--serif)}
+.dlg .row{justify-content:flex-end}
+.viewer{position:fixed;inset:0;background:#111;display:none;align-items:center;justify-content:center;z-index:8}
+.viewer.on{display:flex}.viewer img{max-width:100%;max-height:100%}
+</style>
+<nav>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+  <button data-v="list"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>Entries</button>
+  <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+</nav>
+<div class="dlg" id="dlg"><div><p id="dlg-msg"></p><div class="row"><button class="btn ghost" id="dlg-no">Cancel</button><button class="btn" id="dlg-yes">OK</button></div></div></div>
+<div class="viewer" id="viewer"><img alt=""></div>
+
+<script src="jszip.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
