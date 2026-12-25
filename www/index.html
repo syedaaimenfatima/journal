@@ -39,7 +39,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 
 <!-- ======= HOME ======= -->
 <style>
-.hdate{flex:1!important;display:flex;flex-direction:column;justify-content:center;margin:0 0 12px;min-height:0}
+.hdate{flex:1!important;display:flex;flex-direction:column;justify-content:flex-end;margin:0 0 16px;min-height:0;padding-top:3dvh}
 .drow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .wday{font:400 20px/1.2 var(--serif);color:var(--soft);margin-top:4px}
 .moon{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:74px;text-align:center;font:500 12px/1.25 var(--sans);color:var(--soft)}
@@ -63,7 +63,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .cal-head b{font:700 13px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(1px,.4dvh,6px) 2px;align-items:center;justify-items:center;margin-top:6px;text-align:center}
 .grid .wd{font-size:12px;color:var(--soft);padding:0 0 2px}
-.grid button,.grid span.x{aspect-ratio:1;height:clamp(30px,4.6dvh,46px);width:clamp(30px,4.6dvh,46px);max-width:100%;font-size:15px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;position:relative}
+.grid button,.grid span.x{aspect-ratio:1;height:clamp(30px,4.1dvh,44px);width:clamp(30px,4.1dvh,44px);max-width:100%;font-size:15px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;position:relative}
 .grid button.has{background:color-mix(in srgb,var(--mc) 30%,#fff);color:var(--ink);font-weight:700}
 .grid button.has.many{background:var(--mc);color:var(--mct,var(--ink))}
 .grid button.today{box-shadow:inset 0 0 0 2px var(--ink)}
