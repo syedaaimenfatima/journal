@@ -260,6 +260,10 @@ mark{background:color-mix(in srgb,var(--mus) 45%,#fff);color:inherit;border-radi
       <select id="s-adj"><option value="-2">2 days earlier</option><option value="-1">1 day earlier</option><option value="0">As calculated (Umm al-Qura)</option><option value="1">1 day later</option><option value="2">2 days later</option></select>
     </label>
     <p style="margin:6px 0 0">If your local moon sighting differs, shift the Islamic date here.</p>
+    <label class="fld">Islamic occasions on Home and the calendar
+      <select id="s-occ"><option value="shia">Shia calendar</option><option value="sunni">Sunni calendar</option><option value="none">Don't show occasions</option></select>
+    </label>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" id="s-tour">Show the welcome tour again</button></div>
   </div>
 
   <div class="panel">
@@ -319,6 +323,118 @@ body.typing nav{display:none}
   <button data-v="notes"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Notes</button>
   <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
 </nav>
+
+<!-- ======= WELCOME & TOUR ======= -->
+<style>
+.onb{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;padding:max(env(safe-area-inset-top),18px) 22px calc(18px + env(safe-area-inset-bottom));overflow-y:auto}
+.onb.on{display:flex}
+.ostep{display:none;flex:1;flex-direction:column;max-width:520px;width:100%;margin:0 auto}
+.ostep.on{display:flex}
+.otop{display:flex;justify-content:flex-end;min-height:44px}
+.otop button{color:var(--soft);font-weight:600;padding:0 6px;min-height:44px}
+.oart{flex:1;display:flex;align-items:center;justify-content:center;min-height:180px;padding:12px 0}
+.ostep h2{margin:0 0 8px;font:800 32px/1.1 var(--display);letter-spacing:-.03em}
+.ostep p.lead{margin:0 0 18px;font:500 17px/1.5 var(--display);color:var(--soft)}
+.obot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--ink);width:22px;border-radius:9px}
+.onb .btn{min-height:52px;padding:0 24px;font-size:16px}
+.onb input.big{width:100%;min-height:56px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:0 16px;font:600 20px var(--display);color:var(--ink);outline:none}
+.onb input.big:focus{border-color:var(--ink)}
+.choice{display:grid;gap:8px;margin-bottom:16px}
+.choice label{display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer}
+.choice label:has(input:checked){border-color:var(--ink);background:color-mix(in srgb,var(--mus) 18%,#fff)}
+.choice input{accent-color:var(--ink);width:20px;height:20px;margin:0}
+.choice b{display:block;font:700 16px var(--display)}.choice span{display:block;font-size:13px;color:var(--soft)}
+.hpre{margin:6px 0 0;font-size:14px;color:var(--soft)}
+.mock{width:100%;max-width:330px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px}
+.mock .mh{background:var(--blue);border-radius:18px;padding:14px;display:flex;flex-direction:column}
+.mock .mh b{font:800 20px var(--display)}.mock .mh span{font-size:13px;color:#36445a;margin-top:2px}
+.mock .mh i{align-self:flex-end;margin-top:10px;background:var(--acc);border-radius:999px;padding:8px 14px;font:700 13px var(--display);font-style:normal}
+.mock .kb{margin-top:12px;display:flex;align-items:center;gap:8px;justify-content:center;background:var(--bg);border-radius:14px;padding:10px;font-size:13px;color:var(--soft)}
+.mock .kb svg{width:22px;height:22px;stroke:var(--ink)}
+.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;justify-items:center}
+.mcal i{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 13px var(--sans);font-style:normal}
+.mcal i.h{background:color-mix(in srgb,var(--rose) 30%,#fff)}.mcal i.t{box-shadow:inset 0 0 0 2px var(--ink)}
+.mtab{background:var(--rose);border-radius:14px 14px 0 0;margin:-16px -16px 0;padding:9px;text-align:center;font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.mst{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-top:8px;font:15px/1.45 var(--serif)}
+.mst .tab{font-size:10px;margin-bottom:4px}
+.mlock{width:120px;height:120px;border-radius:50%;background:color-mix(in srgb,var(--blue) 35%,#fff);display:flex;align-items:center;justify-content:center}
+.mlock svg{width:56px;height:56px;stroke:var(--ink);stroke-width:1.6}
+.oicon{width:120px;height:120px;border-radius:32px;overflow:hidden}
+</style>
+<div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Welcome to Journal">
+  <section class="ostep" data-s="0">
+    <div class="otop"></div>
+    <div class="oart"><svg class="oicon" viewBox="0 0 100 100" aria-hidden="true" style="stroke:none"><rect width="100" height="100" fill="#99adcb"/><circle cx="50" cy="50" r="24" fill="#e2e2de"/><path d="M50 26 A24 24 0 0 1 50 74 A12 24 0 0 0 50 26Z" fill="#f6dd96"/></svg></div>
+    <h2>Welcome to Journal</h2>
+    <p class="lead">A private place to write about your days. Everything stays on this phone. There's no account, no sync and no internet connection.</p>
+    <div class="obot"><span></span><button class="btn" data-next>Get started</button></div>
+  </section>
+
+  <section class="ostep" data-s="1">
+    <div class="otop"></div>
+    <h2>What should we call you?</h2>
+    <p class="lead">Your name appears in the greeting on Home.</p>
+    <input class="big" id="o-name" placeholder="Your name" autocomplete="given-name" autocapitalize="words" enterkeyhint="next">
+    <div class="obot"><button class="btn ghost" data-back>Back</button><button class="btn" data-next>Next</button></div>
+  </section>
+
+  <section class="ostep" data-s="2">
+    <div class="otop"></div>
+    <h2>Your Islamic calendar</h2>
+    <p class="lead">Journal shows the Islamic date and upcoming occasions. Which occasions should it show?</p>
+    <div class="choice" id="o-occ">
+      <label><input type="radio" name="o-occ" value="shia"><div><b>Shia calendar</b><span>Births and martyrdoms of the Ahlul Bayt, Ghadir, Arbaeen and more</span></div></label>
+      <label><input type="radio" name="o-occ" value="sunni"><div><b>Sunni calendar</b><span>Mawlid, Isra and Mi'raj, Ramadan, the two Eids and more</span></div></label>
+      <label><input type="radio" name="o-occ" value="none"><div><b>Don't show occasions</b><span>Only the Islamic date</span></div></label>
+    </div>
+    <label class="fld" style="margin-top:0">Does today's Islamic date match your local moon sighting?
+      <select id="o-adj"><option value="-2">2 days earlier</option><option value="-1">1 day earlier</option><option value="0">Yes, it matches</option><option value="1">1 day later</option><option value="2">2 days later</option></select>
+    </label>
+    <p class="hpre" id="o-hpre"></p>
+    <div class="obot"><button class="btn ghost" data-back>Back</button><button class="btn" data-next>Next</button></div>
+  </section>
+
+  <section class="ostep" data-s="3">
+    <div class="otop"><button data-done>Skip tour</button></div>
+    <div class="oart"><div class="mock"><div class="mh"><b id="o-salam">Salam</b><span>What do you want to write about today?</span><i>Start writing</i></div><div class="kb"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Tap the mic on your keyboard to speak</div></div></div>
+    <h2>Write in one tap</h2>
+    <p class="lead">Tap <b>Start writing</b> on Home. It saves as you type. To speak instead, tap the mic on your keyboard.</p>
+    <div class="obot"><div class="dots"><i class="on"></i><i></i><i></i><i></i></div><button class="btn" data-next>Next</button></div>
+  </section>
+
+  <section class="ostep" data-s="4">
+    <div class="otop"><button data-done>Skip tour</button></div>
+    <div class="oart"><div class="mock"><div class="mtab">December</div><div class="mcal"><i>14</i><i class="h">15</i><i>16</i><i class="h">17</i><i class="h">18</i><i>19</i><i class="t">20</i></div><p style="margin:12px 4px 0;font-size:14px;color:var(--soft)">You tend to write on <b style="color:var(--ink)">Thursdays</b>, <b style="color:var(--ink)">in the evening</b>.</p></div></div>
+    <h2>See your rhythm</h2>
+    <p class="lead">Days you wrote are filled in on the calendar. Tap one to open it. Each month has its own color.</p>
+    <div class="obot"><div class="dots"><i></i><i class="on"></i><i></i><i></i></div><button class="btn" data-next>Next</button></div>
+  </section>
+
+  <section class="ostep" data-s="5">
+    <div class="otop"><button data-done>Skip tour</button></div>
+    <div class="oart"><div class="mock"><b style="font:800 18px var(--display)">Funny things the kids say</b><div class="mst"><span class="tab" style="--c:var(--slate);--ct:#fff">Sat, Oct 3</span><br>Called the moon a banana light.</div><div class="mst"><span class="tab" style="--c:var(--rose)">Fri, Dec 18</span><br>Asked if clouds have mommies.</div></div></div>
+    <h2>Ongoing notes</h2>
+    <p class="lead">For a topic you keep adding to, like a trip or funny things your kids say. Each story gets its own date, all in one note. Find them in the <b>Notes</b> tab.</p>
+    <div class="obot"><div class="dots"><i></i><i></i><i class="on"></i><i></i></div><button class="btn" data-next>Next</button></div>
+  </section>
+
+  <section class="ostep" data-s="6">
+    <div class="otop"><button data-done>Skip tour</button></div>
+    <div class="oart"><div class="mlock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div></div>
+    <h2>Private, so back it up</h2>
+    <p class="lead">Your journal only lives on this phone. Now and then, tap <b>Save backup</b> in Settings, especially before you change or reset your phone.</p>
+    <div class="obot"><div class="dots"><i></i><i></i><i></i><i class="on"></i></div><button class="btn" data-next>Next</button></div>
+  </section>
+
+  <section class="ostep" data-s="7">
+    <div class="otop"></div>
+    <div class="oart"><svg class="oicon" viewBox="0 0 100 100" aria-hidden="true" style="stroke:none"><rect width="100" height="100" fill="#99adcb"/><circle cx="50" cy="50" r="24" fill="#f6dd96"/></svg></div>
+    <h2 id="o-ready">You're all set</h2>
+    <p class="lead">Coming from Google's Journal app? You can bring your old entries over now, or any time from Settings.</p>
+    <div style="display:grid;gap:10px"><button class="btn" data-done="write">Start writing</button><button class="btn ghost" data-done="import">Import from Google Journal</button><button class="btn ghost" data-done style="background:none">Go to Home</button></div>
+  </section>
+</div>
 <div class="dlg" id="dlg"><div><p id="dlg-msg"></p><div class="row"><button class="btn ghost" id="dlg-no">Cancel</button><button class="btn" id="dlg-yes">OK</button></div></div></div>
 <div class="viewer" id="viewer"><img alt=""></div>
 

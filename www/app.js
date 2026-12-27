@@ -223,6 +223,10 @@ $('w-inspire').onclick = () => {
 
 /* ---------- Islamic date & occasions ---------- */
 const HM = ['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Ula','Jumada al-Thani','Rajab',"Sha'ban",'Ramadan','Shawwal',"Dhu al-Qa'dah",'Dhu al-Hijjah'];
+const OCC_SUNNI = {
+  '1-1': 'Islamic New Year', '1-10': 'Ashura', '3-12': 'Mawlid an-Nabi ﷺ', '7-1': 'Rajab begins', '7-27': "Isra and Mi'raj",
+  '8-15': "Nisf Sha'ban", '9-1': 'Ramadan begins', '9-27': 'Laylat al-Qadr (27th)', '10-1': 'Eid al-Fitr', '12-9': 'Day of Arafah', '12-10': 'Eid al-Adha'
+};
 const OCC = {
   '1-1': 'Islamic New Year', '1-10': 'Ashura', '2-20': 'Arbaeen', '2-28': 'Wafat of the Prophet ﷺ and Imam Hasan',
   '3-17': 'Mawlid an-Nabi ﷺ and birth of Imam Jafar al-Sadiq', '6-3': 'Martyrdom of Sayyida Fatima al-Zahra',
@@ -243,7 +247,7 @@ function hijri(date) {
     return { d: o.day, m: o.month, y: o.year };
   } catch { return { d: '', m: 1, y: '' }; }
 }
-const occasion = date => { const h = hijri(date); return OCC[h.m + '-' + h.d] || ''; };
+const occasion = date => { const set = setting('occ', 'shia'); if (set === 'none') return ''; const h = hijri(date); return (set === 'sunni' ? OCC_SUNNI : OCC)[h.m + '-' + h.d] || ''; };
 const keyToDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 
 /* ---------- moon phase (calculated on the phone, no internet) ---------- */
@@ -280,7 +284,7 @@ async function renderHome() {
     if (o) { occ = `<div class="occ soon">${esc(o)} ${i === 1 ? 'tomorrow' : 'in ' + i + ' days'}</div>`; break; }
   }
   $('h-occ').innerHTML = occ;
-  const name = setting('name', 'Aimen').trim();
+  const name = setting('name', '').trim();
   $('h-salam').textContent = name ? `Salam, ${name}` : 'Salam';
 
   const all = await allEntries();
@@ -384,10 +388,57 @@ function insights(all, ms, isCur) {
 }
 
 /* ---------- settings: name & Islamic date ---------- */
-$('s-name').value = setting('name', 'Aimen');
+$('s-name').value = setting('name', '');
 $('s-name').addEventListener('input', () => setSetting('name', $('s-name').value));
 $('s-adj').value = String(setting('hadj', 0));
 $('s-adj').onchange = () => setSetting('hadj', $('s-adj').value);
+$('s-occ').value = setting('occ', 'shia');
+$('s-occ').onchange = () => setSetting('occ', $('s-occ').value);
+
+/* ---------- welcome & tour (shown once) ---------- */
+let oStep = 0;
+function oGo(n) {
+  oStep = Math.max(0, Math.min(7, n));
+  document.querySelectorAll('.ostep').forEach(el => el.classList.toggle('on', +el.dataset.s === oStep));
+  const name = $('o-name').value.trim();
+  $('o-salam').textContent = name ? `Salam, ${name}` : 'Salam';
+  $('o-ready').textContent = name ? `You're all set, ${name}` : "You're all set";
+  if (oStep === 2) oHijri();
+  $('onb').scrollTop = 0;
+  if (oStep === 1) setTimeout(() => $('o-name').focus(), 150);
+}
+function oHijri() {
+  setSetting('hadj', $('o-adj').value);
+  const H = hijri(new Date());
+  $('o-hpre').textContent = `Today will show as ${H.d} ${HM[H.m - 1]} ${H.y}.`;
+}
+function openTour(fromSettings) {
+  $('o-name').value = setting('name', '');
+  const occ = setting('occ', 'shia');
+  document.querySelectorAll('input[name=o-occ]').forEach(r => r.checked = r.value === occ);
+  $('o-adj').value = String(setting('hadj', 0));
+  $('onb').classList.add('on');
+  oGo(fromSettings ? 3 : 0);
+}
+async function closeTour(then) {
+  setSetting('name', $('o-name').value.trim());
+  const occ = document.querySelector('input[name=o-occ]:checked'); if (occ) setSetting('occ', occ.value);
+  setSetting('hadj', $('o-adj').value);
+  setSetting('onboarded', '1');
+  $('onb').classList.remove('on');
+  $('s-name').value = setting('name', ''); $('s-occ').value = setting('occ', 'shia'); $('s-adj').value = String(setting('hadj', 0));
+  if (then === 'write') { await openToday(); show('write'); }
+  else if (then === 'import') { show('set'); setTimeout(() => $('gj-file').closest('.panel').scrollIntoView({ block: 'start' }), 60); }
+  else show('home');
+}
+$('onb').addEventListener('click', ev => {
+  if (ev.target.closest('[data-next]')) oGo(oStep + 1);
+  else if (ev.target.closest('[data-back]')) oGo(oStep - 1);
+  else { const d = ev.target.closest('[data-done]'); if (d) { if (oStep < 7 && !$('onb').dataset.again) oGo(7); else closeTour(d.dataset.done); } }
+});
+$('o-name').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); oGo(2); } });
+$('o-adj').onchange = oHijri;
+$('s-tour').onclick = () => { $('onb').dataset.again = '1'; openTour(true); };
 
 /* ---------- entries list ---------- */
 let listUrls = [];
@@ -789,4 +840,5 @@ $('wipe').onclick = async () => {
 if (!isNative && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 openToday();
 show('home', false);
+if (!setting('onboarded', '')) openTour(false);
 }
