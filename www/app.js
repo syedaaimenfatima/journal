@@ -17,12 +17,12 @@ const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && win
 let dbp;
 function db() {
   return dbp ??= new Promise((res, rej) => {
-    const r = indexedDB.open('daybook', 1);
+    const r = indexedDB.open('daybook', 2);
     r.onupgradeneeded = () => {
       const d = r.result;
-      const e = d.createObjectStore('entries', { keyPath: 'id' });
-      e.createIndex('date', 'date');
-      d.createObjectStore('media', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('entries')) d.createObjectStore('entries', { keyPath: 'id' }).createIndex('date', 'date');
+      if (!d.objectStoreNames.contains('media')) d.createObjectStore('media', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('notes')) d.createObjectStore('notes', { keyPath: 'id' });
     };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
@@ -47,6 +47,9 @@ const getMedia = id => tx('media', 'readonly', s => req(s.get(id)));
 const putMedia = m => tx('media', 'readwrite', s => { s.put(m); });
 const delMedia = ids => tx('media', 'readwrite', s => { ids.forEach(i => s.delete(i)); });
 const allMedia = () => tx('media', 'readonly', s => req(s.getAll()));
+const allNotes = () => tx('notes', 'readonly', s => req(s.getAll()));
+const putNote = n => tx('notes', 'readwrite', s => { s.put(n); });
+const delNote = id => tx('notes', 'readwrite', s => { s.delete(id); });
 
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -66,11 +69,14 @@ function ask(msg, yes = 'OK', danger = false) {
 /* ---------- views ---------- */
 let view = 'home';
 function show(v, push = true) {
+  if (view === 'note' && v !== 'note') closeNote();
   view = v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'note' && b.dataset.v === 'notes')));
   if (v === 'home') renderHome();
   if (v === 'otd') renderOtd();
+  if (v === 'notes') renderNotes();
+  if (v === 'note' && !curNote) { view = 'notes'; return show('notes', false); }
   if (push) history.pushState({ v }, '');
   if (v === 'list') renderList();
   if (v === 'set') renderAbout();
@@ -288,8 +294,23 @@ async function renderHome() {
 
   const md = today.slice(5), yr = now.getFullYear();
   const past = all.filter(e => e.date.slice(5) === md && +e.date.slice(0, 4) < yr).sort((x, y) => y.date.localeCompare(x.date));
-  $('h-peek').hidden = !past.length;
-  if (past.length) {
+  $('h-peek').hidden = false; $('h-peek').dataset.go = 'otd';
+  if (!past.length) {
+    const notes = (await allNotes()).filter(n => n.title.trim() || n.items.some(i => i.text.trim())).sort((a, b) => b.updated - a.updated);
+    const n = notes[0];
+    if (n) {
+      const st = n.items.filter(i => i.text.trim()), last = st.map(i => i.date).sort().pop();
+      $('h-peek').dataset.go = 'note:' + n.id;
+      $('h-peek').style.setProperty('--c', noteColor(n));
+      $('peek-ago').textContent = `Ongoing note · ${st.length} ${st.length === 1 ? 'story' : 'stories'}${last ? ' · last added ' + shortDate(last) : ''}`;
+      $('peek-txt').textContent = n.title.trim() || 'Untitled note';
+    } else {
+      $('h-peek').dataset.go = 'new-note';
+      $('h-peek').style.setProperty('--c', 'var(--mus)');
+      $('peek-ago').textContent = 'Ongoing notes';
+      $('peek-txt').textContent = 'Start a topic you keep adding stories to';
+    }
+  } else {
     const n = yr - +past[0].date.slice(0, 4);
     $('peek-ago').textContent = `On this day · ${n === 1 ? '1 year ago' : n + ' years ago'}${past.length > 1 ? ` · +${past.length - 1} more` : ''}`;
     $('h-peek').style.setProperty('--c', MC[+past[0].date.slice(5, 7) - 1]);
@@ -306,7 +327,12 @@ async function renderOtd() {
     return `<button class="card" data-id="${esc(e.id)}"><div class="t"><div class="ago"><span class="tab" style="--c:${MC[+e.date.slice(5, 7) - 1]};--ct:${CT(+e.date.slice(5, 7) - 1)}">${n === 1 ? '1 year ago' : n + ' years ago'} · ${e.date.slice(0, 4)}</span></div>${e.title ? `<h3>${esc(e.title)}</h3>` : ''}<p>${esc((e.body || '').slice(0, 220)) || '<i>Photo entry</i>'}</p></div></button>`;
   }).join('') : `<p class="muted" style="margin:0 4px 20px">Entries you wrote on ${MONTHS[now.getMonth()]} ${now.getDate()} in past years will show up here.</p>`;
 }
-$('h-peek').onclick = () => show('otd');
+$('h-peek').onclick = async () => {
+  const g = $('h-peek').dataset.go || 'otd';
+  if (g === 'otd') show('otd');
+  else if (g === 'new-note') { show('notes'); await newNote(); }
+  else await openNote(g.slice(5));
+};
 $('otd-back').onclick = () => history.back();
 $('h-hello').onclick = async () => { await openToday(); show('write'); };
 $('h-otd').onclick = async ev => { const c = ev.target.closest('.card'); if (!c) return; const e = (await allEntries()).find(x => x.id === c.dataset.id); if (e) { await load(e); show('write'); } };
@@ -592,12 +618,12 @@ $('bk-save').onclick = async () => {
   const out = $('dl'); out.textContent = 'Preparing backup…';
   try {
     const entries = (await allEntries()).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
-    const media = await allMedia();
+    const media = await allMedia(), notes = await allNotes();
     const zip = new JSZip();
     const mediaIndex = {};
     for (const m of media) { const p = `media/${m.id}.${extOf(m.blob.type)}`; mediaIndex[m.id] = p; zip.file(p, m.blob); }
-    zip.file('daybook-backup.json', JSON.stringify({ app: 'daybook', version: 1, exported: new Date().toISOString(), entries, media: mediaIndex }, null, 1));
-    zip.file('Journal.txt', entries.map(e => { const L = longDate(e.date); return `${L.wd}, ${L.md}, ${L.y}${e.title ? '\n' + e.title : ''}\n\n${e.body}\n`; }).join('\n────────\n\n'));
+    zip.file('daybook-backup.json', JSON.stringify({ app: 'daybook', version: 2, exported: new Date().toISOString(), entries, notes, media: mediaIndex }, null, 1));
+    zip.file('Journal.txt', entries.map(e => { const L = longDate(e.date); return `${L.wd}, ${L.md}, ${L.y}${e.title ? '\n' + e.title : ''}\n\n${e.body}\n`; }).join('\n────────\n\n') + (notes.length ? '\n\n════════ Ongoing notes ════════\n\n' + notes.map(n => (n.title || 'Untitled note') + '\n\n' + [...n.items].sort((a, b) => a.date.localeCompare(b.date)).map(i => { const L = longDate(i.date); return `${L.wd}, ${L.md}, ${L.y}\n${i.text}\n`; }).join('\n')).join('\n────────\n\n') : ''));
     const name = `Journal backup ${dayKey(new Date())}.zip`;
     if (isNative) {
       const P = window.Capacitor.Plugins;
@@ -627,7 +653,8 @@ $('bk-file').onchange = async ev => {
     const j = zip.file('daybook-backup.json');
     if (!j) { out.textContent = 'That isn\'t a backup from this app. To bring in Google Journal entries, use Import above.'; return; }
     const data = JSON.parse(await j.async('string'));
-    if (!await ask(`Restore ${data.entries.length} entries from this backup? Entries already here are kept.`, 'Restore')) return;
+    const nn = (data.notes || []).length;
+    if (!await ask(`Restore ${data.entries.length} entries${nn ? ` and ${nn} ongoing notes` : ''} from this backup? What's already here is kept.`, 'Restore')) return;
     const have = new Map((await allEntries()).map(e => [e.id, e]));
     let n = 0;
     for (const e of data.entries) {
@@ -639,22 +666,122 @@ $('bk-file').onchange = async ev => {
       }
       await putEntry(e); n++;
     }
-    out.innerHTML = `<p><b>Restored ${n} entries.</b></p>`;
+    const haveN = new Map((await allNotes()).map(x => [x.id, x]));
+    let k = 0;
+    for (const x of data.notes || []) { const mine = haveN.get(x.id); if (mine && mine.updated >= x.updated) continue; await putNote(x); k++; }
+    out.innerHTML = `<p><b>Restored ${n} entries${k ? ` and ${k} ongoing notes` : ''}.</b></p>`;
     renderAbout();
   } catch (err) { out.textContent = 'Couldn\'t read that backup: ' + (err.message || err); }
 };
 
+
+/* ---------- ongoing notes ---------- */
+const NC = ['var(--blue)', 'var(--rose)', 'var(--mus)', 'var(--pink)', 'var(--slate)'];
+const noteColor = n => NC[(n.color ?? 0) % NC.length];
+const shortDate = k => { const [y, m, d] = k.split('-').map(Number); return `${MONTHS[m - 1].slice(0, 3)} ${d}${y !== new Date().getFullYear() ? ', ' + y : ''}`; };
+let curNote = null, nTimer = null;
+async function renderNotes() {
+  const notes = (await allNotes()).sort((a, b) => b.updated - a.updated);
+  $('notes-list').innerHTML = notes.length ? notes.map(n => {
+    const st = n.items.filter(i => i.text.trim()).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
+    const last = st[st.length - 1];
+    return `<button class="ncard" style="--c:${noteColor(n)}" data-id="${esc(n.id)}"><h3>${esc(n.title.trim() || 'Untitled note')}</h3><small>${st.length} ${st.length === 1 ? 'story' : 'stories'}${last ? ' · last added ' + shortDate(last.date) : ''}</small>${last ? `<p>${esc(last.text.trim().slice(0, 200))}</p>` : ''}</button>`;
+  }).join('') : '<div class="nempty">No ongoing notes yet. Start one for a topic you keep coming back to, like funny things your kids say, a trip, or a project. Add a dated story to it whenever something new happens.</div>';
+}
+$('notes-list').onclick = ev => { const c = ev.target.closest('.ncard'); if (c) openNote(c.dataset.id); };
+async function newNote() {
+  const all = await allNotes();
+  curNote = { id: uid(), title: '', created: Date.now(), updated: Date.now(), color: all.length % NC.length, items: [] };
+  addStory(false);
+  renderNote(); show('note'); requestAnimationFrame(growAll); $('n-title').focus();
+}
+$('n-new').onclick = newNote;
+async function openNote(id) {
+  const n = (await allNotes()).find(x => x.id === id);
+  if (!n) return;
+  curNote = n; renderNote(); show('note');
+  requestAnimationFrame(() => { growAll(); window.scrollTo(0, document.body.scrollHeight); });
+}
+function noteMeta() {
+  const st = curNote.items.filter(i => i.text.trim());
+  const ds = st.map(i => i.date).sort();
+  $('n-meta').textContent = st.length ? `${st.length} ${st.length === 1 ? 'story' : 'stories'} · ${shortDate(ds[0])}${ds.length > 1 ? ' to ' + shortDate(ds[ds.length - 1]) : ''}` : 'Add your first story below.';
+}
+function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+function growAll() { $('n-items').querySelectorAll('textarea').forEach(grow); }
+addEventListener('resize', () => { if (view === 'note') growAll(); });
+function renderNote() {
+  $('n-title').value = curNote.title;
+  curNote.items.sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
+  $('n-items').innerHTML = curNote.items.map(i => {
+    const m = +i.date.slice(5, 7) - 1, L = longDate(i.date);
+    return `<div class="story" data-id="${esc(i.id)}"><div class="sd"><label><span class="tab" style="--c:${MC[m]};--ct:${CT(m)}">${esc(L.wd.slice(0, 3))}, ${esc(L.md)}, ${L.y}</span><input type="date" value="${esc(i.date)}" aria-label="Change this story's date"></label><button class="icon" data-rm aria-label="Delete story"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><textarea class="st" placeholder="What happened?" autocapitalize="sentences"></textarea></div>`;
+  }).join('');
+  $('n-items').querySelectorAll('.story').forEach(el => { const t = el.querySelector('textarea'); t.value = curNote.items.find(i => i.id === el.dataset.id).text; grow(t); });
+  noteMeta();
+}
+function saveNoteSoon() { clearTimeout(nTimer); nTimer = setTimeout(saveNote, 500); }
+async function saveNote() {
+  clearTimeout(nTimer);
+  if (!curNote) return;
+  const hasContent = curNote.title.trim() || curNote.items.some(i => i.text.trim());
+  if (!hasContent) return;
+  curNote.updated = Date.now();
+  await putNote(JSON.parse(JSON.stringify(curNote)));
+}
+async function closeNote() {
+  if (!curNote) return;
+  curNote.items = curNote.items.filter(i => i.text.trim());
+  if (!curNote.title.trim() && !curNote.items.length) await delNote(curNote.id);
+  else await saveNote();
+  curNote = null;
+}
+function addStory(focus = true) {
+  const today = dayKey(new Date());
+  let it = curNote.items.find(i => i.date === today && !i.text.trim());
+  if (!it) { it = { id: uid(), date: today, created: Date.now(), text: '' }; curNote.items.push(it); }
+  if (focus) { renderNote(); const t = $('n-items').querySelector(`.story[data-id="${it.id}"] textarea`); t?.focus(); t?.scrollIntoView({ block: 'center' }); }
+}
+$('n-add').onclick = () => addStory(true);
+$('n-title').addEventListener('input', () => { curNote.title = $('n-title').value; saveNoteSoon(); });
+$('n-items').addEventListener('input', ev => {
+  const t = ev.target.closest('textarea'); if (!t) return;
+  const it = curNote.items.find(i => i.id === t.closest('.story').dataset.id);
+  it.text = t.value; grow(t); noteMeta(); saveNoteSoon();
+});
+$('n-items').addEventListener('change', ev => {
+  const d = ev.target.closest('input[type=date]'); if (!d || !d.value) return;
+  const it = curNote.items.find(i => i.id === d.closest('.story').dataset.id);
+  it.date = d.value; renderNote(); saveNoteSoon();
+});
+$('n-items').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-rm]'); if (!b) return;
+  const id = b.closest('.story').dataset.id, it = curNote.items.find(i => i.id === id);
+  if (it.text.trim() && !await ask('Delete this story? This cannot be undone.', 'Delete', true)) return;
+  curNote.items = curNote.items.filter(i => i.id !== id); renderNote(); saveNote();
+});
+for (const el of [$('n-title')]) { el.addEventListener('focus', () => document.body.classList.add('typing')); el.addEventListener('blur', () => document.body.classList.remove('typing')); }
+$('n-items').addEventListener('focusin', ev => { if (ev.target.matches('textarea')) document.body.classList.add('typing'); });
+$('n-items').addEventListener('focusout', ev => { if (ev.target.matches('textarea')) { document.body.classList.remove('typing'); saveNote(); } });
+$('n-back').onclick = () => history.length > 1 ? history.back() : show('notes');
+$('n-del').onclick = async () => {
+  if (curNote.title.trim() || curNote.items.some(i => i.text.trim())) { if (!await ask('Delete this whole note and all its stories? This cannot be undone.', 'Delete', true)) return; }
+  await delNote(curNote.id); curNote = null; show('notes');
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNote(); });
+
 /* ---------- about / wipe ---------- */
 async function renderAbout() {
-  const [e, m] = await Promise.all([allEntries(), allMedia()]);
-  let s = `${e.length} ${e.length === 1 ? 'entry' : 'entries'} and ${m.length} ${m.length === 1 ? 'photo' : 'photos'}, stored only on this phone.`;
+  const [e, m, nt] = await Promise.all([allEntries(), allMedia(), allNotes()]);
+  let s = `${e.length} ${e.length === 1 ? 'entry' : 'entries'}, ${nt.length} ongoing ${nt.length === 1 ? 'note' : 'notes'} and ${m.length} ${m.length === 1 ? 'photo' : 'photos'}, stored only on this phone.`;
   try { const est = await navigator.storage.estimate(); s += ` Using about ${(est.usage / 1048576).toFixed(1)} MB.`; } catch {}
   $('about').textContent = s + ' This app has no account, no sync and makes no internet connections. Version ' + APP_VERSION + '.';
 }
 $('wipe').onclick = async () => {
-  if (!await ask('Delete every entry and photo in this app? Save a backup first if you might want them later.', 'Delete everything', true)) return;
+  if (!await ask('Delete every entry, note and photo in this app? Save a backup first if you might want them later.', 'Delete everything', true)) return;
   await tx('entries', 'readwrite', s => { s.clear(); });
   await tx('media', 'readwrite', s => { s.clear(); });
+  await tx('notes', 'readwrite', s => { s.clear(); });
   cur = null; await openToday(); renderAbout();
 };
 
