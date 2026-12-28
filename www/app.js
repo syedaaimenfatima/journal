@@ -689,6 +689,11 @@ $('bk-save').onclick = async () => {
       }
     } else {
       const blob = await zip.generateAsync({ type: 'blob' });
+      const file = new File([blob], name, { type: 'application/zip' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: name }); out.innerHTML = '<p>Pick <b>Save to Files</b> to keep your backup.</p>'; return; }
+        catch (e) { if (e.name === 'AbortError') { out.textContent = ''; return; } }
+      }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = name; a.textContent = 'Download ' + name;
       out.innerHTML = ''; out.append(a); a.click();
@@ -840,5 +845,10 @@ $('wipe').onclick = async () => {
 if (!isNative && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 openToday();
 show('home', false);
-if (!setting('onboarded', '')) openTour(false);
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+if (!isNative && isIOS && !standalone && !setting('a2hs-skip', '')) {
+  $('a2hs').classList.add('on');
+  $('a2hs-skip').onclick = () => { setSetting('a2hs-skip', '1'); $('a2hs').classList.remove('on'); if (!setting('onboarded', '')) openTour(false); };
+} else if (!setting('onboarded', '')) openTour(false);
 }

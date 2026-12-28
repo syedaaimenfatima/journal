@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#f1f1ef">
 <title>Journal</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Journal">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 @font-face{font-family:"Newsreader";src:url(fonts/newsreader.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
@@ -323,6 +328,32 @@ body.typing nav{display:none}
   <button data-v="notes"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Notes</button>
   <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
 </nav>
+
+<!-- ======= IPHONE: ADD TO HOME SCREEN ======= -->
+<style>
+.a2hs{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column;padding:max(env(safe-area-inset-top),22px) 22px calc(22px + env(safe-area-inset-bottom));overflow-y:auto}
+.a2hs.on{display:flex}
+.a2hs h2{margin:18px 0 8px;font:800 30px/1.1 var(--display);letter-spacing:-.03em}
+.a2hs p{margin:0 0 16px;font:500 16px/1.5 var(--display);color:var(--soft)}
+.a2hs ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.a2hs li{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font:500 16px/1.4 var(--display)}
+.a2hs li b{font-weight:800}
+.a2hs li i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font:700 14px var(--sans);font-style:normal}
+.a2hs li svg{flex:none;width:24px;height:24px;margin-left:auto;stroke:#2f7cf6}
+.a2hs .later{margin-top:auto;padding-top:18px;text-align:center}
+.a2hs .later button{color:var(--soft);font-weight:600;text-decoration:underline;min-height:44px}
+</style>
+<div class="a2hs" id="a2hs" role="dialog" aria-modal="true" aria-label="Add Journal to your Home Screen">
+  <svg class="oicon" viewBox="0 0 100 100" aria-hidden="true" style="stroke:none;width:84px;height:84px;border-radius:22px"><rect width="100" height="100" fill="#99adcb"/><circle cx="50" cy="50" r="24" fill="#e2e2de"/><path d="M50 26 A24 24 0 0 1 50 74 A12 24 0 0 0 50 26Z" fill="#f6dd96"/></svg>
+  <h2>Add Journal to your Home Screen</h2>
+  <p>Journal works like an app once it's on your Home Screen. Your entries are saved there, on this iPhone only. Add it first, then open it from the new icon.</p>
+  <ol>
+    <li><i>1</i><span>Tap the <b>Share</b> button in Safari's toolbar</span><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></li>
+    <li><i>2</i><span>Scroll down and tap <b>Add to Home Screen</b></span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li>
+    <li><i>3</i><span>Tap <b>Add</b>, then open <b>Journal</b> from your Home Screen</span></li>
+  </ol>
+  <div class="later"><button id="a2hs-skip">Use it in Safari for now</button></div>
+</div>
 
 <!-- ======= WELCOME & TOUR ======= -->
 <style>
