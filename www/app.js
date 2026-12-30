@@ -89,9 +89,10 @@ history.replaceState({ v: 'home' }, '');
 /* ---------- editor ---------- */
 let cur = null, dirty = false, timer = null;
 const urls = [];
-function blank() {
-  const n = new Date();
-  return { id: null, created: n.getTime(), updated: n.getTime(), date: dayKey(n), title: '', body: '', photos: [] };
+function blank(key) {
+  const n = new Date(), c = new Date(n);
+  if (key) { const [y, m, d] = key.split('-').map(Number); c.setFullYear(y, m - 1, d); }
+  return { id: null, created: c.getTime(), updated: n.getTime(), date: key || dayKey(n), title: '', body: '', photos: [] };
 }
 const isTodayEntry = () => !cur || cur.date === dayKey(new Date());
 
@@ -113,6 +114,7 @@ async function load(e) {
   const H = hijri(keyToDate(e.date));
   $('w-dateline').textContent = (isTodayEntry() ? `Today · ${L.wd}` : `${L.wd}${L.y !== thisYear ? ' · ' + L.y : ''}`) + ` · ${H.d} ${HM[H.m - 1]}`;
   $('w-day').textContent = L.md;
+  $('w-date').value = e.date; $('w-date').max = dayKey(new Date());
   $('w-dateline').style.color = 'color-mix(in srgb,' + MC[+e.date.slice(5, 7) - 1] + ' 55%,#000)';
   $('title').value = e.title || '';
   $('body').value = e.body || '';
@@ -174,6 +176,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 addEventListener('pagehide', flush);
 
 $('w-back').onclick = async () => { await flush(); history.length > 1 ? history.back() : show('home'); };
+$('w-date').addEventListener('change', async () => {
+  const v = $('w-date').value; if (!v || !cur || v === cur.date) return;
+  cur.title = $('title').value; cur.body = $('body').value;
+  const [y, m, d] = v.split('-').map(Number), c = new Date(cur.created); c.setFullYear(y, m - 1, d);
+  cur.date = v; cur.created = c.getTime(); dirty = true;
+  await save(true);
+  await load(cur);
+  $('w-saved').textContent = cur.id ? 'Date changed' : '';
+});
 $('w-new').onclick = async () => { await flush(); await load(blank()); show('write'); $('body').focus(); };
 $('w-del').onclick = async () => {
   if (!cur.id) { load(blank()); return; }
@@ -364,7 +375,14 @@ function renderCal(all) {
   $('c-ins').innerHTML = insights(all, ms, isCur);
 }
 $('c-grid').onclick = async ev => {
-  const b = ev.target.closest('button.has'); if (!b) return;
+  const b = ev.target.closest('button[data-k]'); if (!b) return;
+  if (!b.classList.contains('has')) {
+    if (b.classList.contains('future')) return;
+    if (b.dataset.k === dayKey(new Date())) { await openToday(); show('write'); return; }
+    const L = longDate(b.dataset.k);
+    if (!await ask(`Write an entry for ${L.wd}, ${L.md}${L.y !== new Date().getFullYear() ? ', ' + L.y : ''}?`, 'Write')) return;
+    await flush(); await load(blank(b.dataset.k)); show('write'); $('body').focus(); return;
+  }
   const list = (await allEntries()).filter(e => e.date === b.dataset.k);
   if (list.length === 1) { await load(list[0]); show('write'); }
   else { listDay = b.dataset.k; $('q').value = ''; show('list'); }
